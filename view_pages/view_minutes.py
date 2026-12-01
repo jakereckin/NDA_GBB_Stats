@@ -136,6 +136,11 @@ def get_game_player_info(minutes_data):
     player_info = minutes_data[['GAME_ID', 'PLAYER_ID', 'PLAYER_NAME']].drop_duplicates()
     return games_info, player_info
 
+def game_date_sort_key(game_label):
+    date_text = str(game_label).rsplit(' - ', maxsplit=1)[-1]
+    parsed_date = pd.to_datetime(date_text, errors='coerce')
+    return parsed_date if pd.notna(parsed_date) else pd.Timestamp.min
+
 def get_unique_lineups(grouped_lineups, player_info):
     unique_player_lineups = {}
     unique_lineups = grouped_lineups['LINEUP_KEY'].unique().tolist()
@@ -258,7 +263,7 @@ view_analytics = st.segmented_control(
 season_games, _ = get_game_player_info(minutes_data=season_data)
 game_options = sorted(
     season_games['GAME_DATE'].dropna().unique().tolist(),
-    key=pd.to_datetime,
+    key=game_date_sort_key,
     reverse=True,
 )
 if view_analytics == 'Game':
@@ -312,6 +317,10 @@ def lineup_ids_to_numbers(lineup_key):
     except Exception:
         return lineup_key
     return ', '.join(f'#{int(player_id)}' for player_id in ids)
+
+def lineup_contains_player(lineup_key, player_id):
+    ids = ast.literal_eval(lineup_key) if isinstance(lineup_key, str) else lineup_key
+    return int(player_id) in {int(lineup_player_id) for lineup_player_id in ids}
 
 
 number_key = pd.DataFrame(
@@ -547,6 +556,24 @@ if view_analytics == 'Game':
     game_data = game_clean_data.rename(columns=_PLAYER_LINEUPS_MAP_NAMES)
 
     game_data['Lineup'] = game_data['LINEUP_KEY'].apply(lineup_ids_to_numbers)
+    all_players_option = 'All players'
+    player_options = [all_players_option, *sorted(player_map)]
+    if st.session_state.get('minutes_game_player') not in player_options:
+        st.session_state['minutes_game_player'] = all_players_option
+    selected_game_player = st.selectbox(
+        label='Player',
+        options=player_options,
+        key='minutes_game_player',
+        help='Filter the timeline and lineup stats to lineups that include this player.',
+    )
+    selected_player_id = player_map.get(selected_game_player)
+    if selected_player_id is not None:
+        includes_player = game_data['LINEUP_KEY'].apply(
+            lineup_contains_player,
+            args=(selected_player_id,),
+        )
+        game_data = game_data.loc[includes_player].copy()
+
     game_select = game_filter
     selected_game_id = games_info.loc[
         games_info['GAME_DATE'] == game_select, 'GAME_ID'
@@ -554,6 +581,13 @@ if view_analytics == 'Game':
     rotation = clean_lineups[
         clean_lineups['GAME_ID'] == selected_game_id
     ].copy()
+    if selected_player_id is not None:
+        rotation = rotation.loc[
+            rotation['LINEUP_KEY'].apply(
+                lineup_contains_player,
+                args=(selected_player_id,),
+            )
+        ].copy()
     rotation['Lineup'] = rotation['LINEUP_KEY'].apply(lineup_ids_to_numbers)
     rotation['ELAPSED_START'] = (36 * 60 - rotation['TIME_IN']) / 60
     rotation['STINT_MINUTES'] = rotation['SECONDS_PLAYED'] / 60
@@ -627,7 +661,10 @@ if view_analytics == 'Game':
         sorted_lineup.insert(0, 'Rank', np.arange(len(sorted_lineup)) + 1)
         view_ui.render_page_context(
             page_key='view_minutes',
-            scope=f"{select_season} season · {game_select} · {data}",
+            scope=(
+                f"{select_season} season · {game_select} · "
+                f"{selected_game_player} · {data}"
+            ),
         )
         if not game_data.empty:
             best_lineup = game_data.sort_values(
@@ -638,7 +675,10 @@ if view_analytics == 'Game':
                 f"{best_lineup['Plus/Minus per Minute']:+.2f} points/min "
                 f"over {best_lineup['Total Minutes Played']:.1f} minutes."
             )
-        st.caption(f"Sample size: {len(game_data)} lineups in this game.")
+        st.caption(
+            f"Sample size: {len(game_data)} lineups for {selected_game_player} "
+            "in this game."
+        )
         if results_view != 'Table':
             with col1:
                 fig = px.bar(
