@@ -9,7 +9,7 @@ pd.options.mode.chained_assignment = None
 
 st.set_page_config(page_title='Minutes and Lineups', layout='wide')
 st.title('Minutes and Lineups')
-st.caption('Inspect player workload, lineup performance, and plus/minus by season.')
+st.caption('Inspect player workload, lineup performance, and plus/minus by season and game.')
 
 sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
 
@@ -272,12 +272,16 @@ else:
     all_games_option = 'All games'
     filter_options = [all_games_option, *game_options]
     current_filter = st.session_state.get('minutes_game_filter')
-    if current_filter not in filter_options:
-        shared_game = st.session_state.get('view_shared_game')
-        current_filter = next(
-            (game for game in game_options if str(game) == str(shared_game)),
-            all_games_option,
-        )
+    shared_game = st.session_state.get('view_shared_game')
+    shared_option = next(
+        (game for game in game_options if str(game) == str(shared_game)),
+        None,
+    )
+    if shared_option is not None and str(current_filter) != str(shared_option):
+        current_filter = shared_option
+        st.session_state['minutes_game_filter'] = current_filter
+    elif current_filter not in filter_options:
+        current_filter = all_games_option
         st.session_state['minutes_game_filter'] = current_filter
     game_filter = st.selectbox(
         label='Game',
@@ -544,7 +548,6 @@ if view_analytics == 'Game':
 
     game_data['Lineup'] = game_data['LINEUP_KEY'].apply(lineup_ids_to_numbers)
     game_select = game_filter
-    col1, col2 = st.columns(2)
     selected_game_id = games_info.loc[
         games_info['GAME_DATE'] == game_select, 'GAME_ID'
     ].iloc[0]
@@ -608,8 +611,7 @@ if view_analytics == 'Game':
             'Team Points per Minute',
             'Opponent Points per Minute'
         ]
-    with col2:
-        data = st.selectbox(label='Measure', options=view_stats)
+    data = st.selectbox(label='Measure', options=view_stats)
     results_view = st.segmented_control(
         'Results',
         options=['Chart and table', 'Chart', 'Table'],
