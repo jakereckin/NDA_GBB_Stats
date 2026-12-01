@@ -240,7 +240,59 @@ years = minute_data['SEASON'].sort_values(ascending=False).drop_duplicates().tol
 select_season = view_ui.select_season(
     options=years, key='minutes_season'
 )
-minute_data = minute_data[minute_data['SEASON'] == select_season]
+season_data = minute_data[minute_data['SEASON'] == select_season]
+
+view_analytics = st.segmented_control(
+    label='What would you like to compare?',
+    options=['Player Lineup', 'Overall Lineup', 'Player', 'Game'],
+    default='Player Lineup',
+    format_func=lambda view: {
+        'Player Lineup': 'Lineups with a player',
+        'Overall Lineup': 'All lineups',
+        'Player': 'Players',
+        'Game': 'Game'
+    }[view],
+    help='Compare combinations of players, individual players, or lineups from one game.'
+)
+
+season_games, _ = get_game_player_info(minutes_data=season_data)
+game_options = sorted(
+    season_games['GAME_DATE'].dropna().unique().tolist(),
+    key=pd.to_datetime,
+    reverse=True,
+)
+if view_analytics == 'Game':
+    game_filter = view_ui.select_game(
+        options=game_options,
+        key='minutes_game',
+        label='Game',
+    )
+    minute_data = season_data[season_data['GAME_DATE'] == game_filter]
+else:
+    all_games_option = 'All games'
+    filter_options = [all_games_option, *game_options]
+    current_filter = st.session_state.get('minutes_game_filter')
+    if current_filter not in filter_options:
+        shared_game = st.session_state.get('view_shared_game')
+        current_filter = next(
+            (game for game in game_options if str(game) == str(shared_game)),
+            all_games_option,
+        )
+        st.session_state['minutes_game_filter'] = current_filter
+    game_filter = st.selectbox(
+        label='Game',
+        options=filter_options,
+        key='minutes_game_filter',
+        help='Choose a game to filter these stats, or All games for the full season.',
+    )
+    if game_filter == all_games_option:
+        st.session_state.pop('view_shared_game', None)
+        minute_data = season_data
+    else:
+        st.session_state['view_shared_game'] = str(game_filter)
+        minute_data = season_data[season_data['GAME_DATE'] == game_filter]
+
+game_scope = 'All games' if game_filter == 'All games' else str(game_filter)
 clean_lineups = build_lineup_intervals(minutes_data=minute_data)
 games_info, player_info = get_game_player_info(minutes_data=minute_data)
 games_info_dict = dict(zip(games_info['GAME_ID'], games_info['GAME_DATE']))
@@ -268,19 +320,6 @@ with st.expander('Jersey number key'):
     st.dataframe(number_key, width='content', hide_index=True)
 
 
-col1, col2 = st.columns(2)
-view_analytics = st.segmented_control(
-    label='What would you like to compare?',
-    options=['Player Lineup', 'Overall Lineup', 'Player', 'Game'],
-    default='Player Lineup',
-    format_func=lambda view: {
-        'Player Lineup': 'Lineups with a player',
-        'Overall Lineup': 'All lineups',
-        'Player': 'Players',
-        'Game': 'Game'
-    }[view],
-    help='Compare combinations of players, individual players, or lineups from one game.'
-)
 st.caption(
     'Plus/minus is your team’s points minus the opponent’s points while the '
     'player or lineup is on court. Per-minute rates make playing time easier to compare.'
@@ -349,7 +388,10 @@ if view_analytics == 'Player Lineup':
             sorted_lineup.insert(0, 'Rank', np.arange(len(sorted_lineup)) + 1)
             view_ui.render_page_context(
                 page_key='view_minutes',
-                scope=f"{select_season} season · lineups with {select_player} · {data}",
+                scope=(
+                    f"{select_season} season · {game_scope} · "
+                    f"lineups with {select_player} · {data}"
+                ),
             )
             st.caption(
                 f"Sample size: {len(lineup_level)} qualifying lineups · "
@@ -401,7 +443,7 @@ if view_analytics == 'Player':
         sorted_lineup.insert(0, 'Rank', np.arange(len(sorted_lineup)) + 1)
         view_ui.render_page_context(
             page_key='view_minutes',
-            scope=f"{select_season} season · all players · {data}",
+            scope=f"{select_season} season · {game_scope} · all players · {data}",
         )
         st.caption(
             f"Sample size: {len(player_clean_data)} players · "
@@ -466,7 +508,7 @@ if view_analytics == 'Overall Lineup':
         sorted_lineup.insert(0, 'Rank', np.arange(len(sorted_lineup)) + 1)
         view_ui.render_page_context(
             page_key='view_minutes',
-            scope=f"{select_season} season · all lineups · {data}",
+            scope=f"{select_season} season · {game_scope} · all lineups · {data}",
         )
         st.caption(
             f"Sample size: {len(lineup_level)} lineups · "
@@ -501,15 +543,8 @@ if view_analytics == 'Game':
     game_data = game_clean_data.rename(columns=_PLAYER_LINEUPS_MAP_NAMES)
 
     game_data['Lineup'] = game_data['LINEUP_KEY'].apply(lineup_ids_to_numbers)
-    games = game_data['OPPONENT'].unique().tolist()
+    game_select = game_filter
     col1, col2 = st.columns(2)
-    with col1:
-        game_select = view_ui.select_game(
-            options=games,
-            key='minutes_game',
-            label='Game',
-        )
-    game_data = game_data[game_data['OPPONENT'] == game_select]
     selected_game_id = games_info.loc[
         games_info['GAME_DATE'] == game_select, 'GAME_ID'
     ].iloc[0]
