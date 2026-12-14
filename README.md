@@ -62,10 +62,13 @@ ALTER TABLE GAMES ADD COLUMN OVERTIME_PERIODS INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE GAMES ADD COLUMN OVERTIME_MINUTES INTEGER NOT NULL DEFAULT 4;
 ```
 
-In **Add Minutes**, choose halves or quarters, the length of each period, and
-the number and length of overtime periods (zero means no overtime). Clock
-entries use time remaining in the selected period. The minutes and lineup
-views use those game-specific settings to calculate the complete game clock.
+In **Add Games**, set halves or quarters, the length of each period, and the
+number and length of overtime periods (zero means no overtime) when creating a
+game. Select an existing game on that page to edit its details or clock
+settings later. **Add Minutes** also lets you adjust the clock settings while
+recording substitutions. Clock entries use time remaining in the selected
+period, and the minutes and lineup views use each game's settings to calculate
+the complete game clock.
 
 ## Expected-points model
 

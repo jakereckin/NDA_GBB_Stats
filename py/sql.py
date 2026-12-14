@@ -24,10 +24,10 @@ def get_games_sql():
            LOCATION,
            DATE,
            SEASON,
-           PERIOD_TYPE,
-           PERIOD_MINUTES,
-           OVERTIME_PERIODS,
-           OVERTIME_MINUTES
+           COALESCE(PERIOD_TYPE, 'HALVES') AS PERIOD_TYPE,
+           COALESCE(PERIOD_MINUTES, 18) AS PERIOD_MINUTES,
+           COALESCE(OVERTIME_PERIODS, 0) AS OVERTIME_PERIODS,
+           COALESCE(OVERTIME_MINUTES, 5) AS OVERTIME_MINUTES
        FROM GAMES
     """
     return sql
@@ -230,10 +230,10 @@ def view_minutes_sql():
                     GAMES.OPPONENT || ' - ' || GAMES.DATE AS GAME_DATE,
                     PLAYERS.FIRST_NAME || ' ' || PLAYERS.LAST_NAME AS PLAYER_NAME,
                     GAMES.SEASON,
-                    GAMES.PERIOD_TYPE,
-                    GAMES.PERIOD_MINUTES,
-                    GAMES.OVERTIME_PERIODS,
-                    GAMES.OVERTIME_MINUTES
+                    COALESCE(GAMES.PERIOD_TYPE, 'HALVES') AS PERIOD_TYPE,
+                    COALESCE(GAMES.PERIOD_MINUTES, 18) AS PERIOD_MINUTES,
+                    COALESCE(GAMES.OVERTIME_PERIODS, 0) AS OVERTIME_PERIODS,
+                    COALESCE(GAMES.OVERTIME_MINUTES, 4) AS OVERTIME_MINUTES
       FROM MINUTES
       INNER JOIN GAMES
          ON GAMES.GAME_ID = MINUTES.GAME_ID
