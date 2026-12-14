@@ -1,5 +1,7 @@
+import sqlite3
 import unittest
 
+from py import sql
 from py.game_clock import (
     clock_seconds_remaining,
     game_duration_seconds,
@@ -8,6 +10,34 @@ from py.game_clock import (
 
 
 class GameClockTests(unittest.TestCase):
+    def test_minutes_query_defaults_missing_game_clock_settings(self):
+        connection = sqlite3.connect(":memory:")
+        connection.executescript(
+            """
+            CREATE TABLE MINUTES (
+                PLAYER_ID TEXT, GAME_ID TEXT, TIME_IN INTEGER, TIME_OUT INTEGER,
+                TEAM_POINT_IN INTEGER, TEAM_POINT_OUT INTEGER,
+                OPP_POINT_IN INTEGER, OPP_POINT_OUT INTEGER
+            );
+            CREATE TABLE GAMES (
+                GAME_ID TEXT, OPPONENT TEXT, DATE TEXT, SEASON INTEGER,
+                PERIOD_TYPE TEXT, PERIOD_MINUTES INTEGER,
+                OVERTIME_PERIODS INTEGER, OVERTIME_MINUTES INTEGER
+            );
+            CREATE TABLE PLAYERS (
+                NUMBER TEXT, FIRST_NAME TEXT, LAST_NAME TEXT, YEAR INTEGER
+            );
+            INSERT INTO GAMES VALUES ('game-1', 'Opponent', '12/14/2026', 2026,
+                                      NULL, NULL, NULL, NULL);
+            INSERT INTO PLAYERS VALUES ('1', 'Test', 'Player', 2026);
+            INSERT INTO MINUTES VALUES ('1', 'game-1', 1800, 900, 0, 5, 0, 2);
+            """
+        )
+
+        row = connection.execute(sql.view_minutes_sql()).fetchone()
+
+        self.assertEqual(row[-4:], ("HALVES", 18, 0, 4))
+
     def test_halves_include_configured_overtime_in_total_game_time(self):
         periods = get_period_durations("HALVES", 18, 2, 4)
 
