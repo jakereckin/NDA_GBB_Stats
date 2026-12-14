@@ -23,7 +23,11 @@ def get_games_sql():
            OPPONENT,
            LOCATION,
            DATE,
-           SEASON
+           SEASON,
+           PERIOD_TYPE,
+           PERIOD_MINUTES,
+           OVERTIME_PERIODS,
+           OVERTIME_MINUTES
        FROM GAMES
     """
     return sql
@@ -71,6 +75,17 @@ def insert_minutes_sql():
                          OPP_POINT_OUT)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 
+    """
+    return sql
+
+def update_game_clock_sql():
+    sql = """
+    UPDATE GAMES
+       SET PERIOD_TYPE = ?,
+           PERIOD_MINUTES = ?,
+           OVERTIME_PERIODS = ?,
+           OVERTIME_MINUTES = ?
+     WHERE GAME_ID = ?
     """
     return sql
 
@@ -214,7 +229,11 @@ def view_minutes_sql():
                     MINUTES.OPP_POINT_OUT,
                     GAMES.OPPONENT || ' - ' || GAMES.DATE AS GAME_DATE,
                     PLAYERS.FIRST_NAME || ' ' || PLAYERS.LAST_NAME AS PLAYER_NAME,
-                    GAMES.SEASON
+                    GAMES.SEASON,
+                    GAMES.PERIOD_TYPE,
+                    GAMES.PERIOD_MINUTES,
+                    GAMES.OVERTIME_PERIODS,
+                    GAMES.OVERTIME_MINUTES
       FROM MINUTES
       INNER JOIN GAMES
          ON GAMES.GAME_ID = MINUTES.GAME_ID
@@ -253,8 +272,27 @@ def insert_game_sql():
                        OPPONENT,
                        LOCATION,
                        DATE,
-                       SEASON)
-    VALUES (?, ?, ?, ?, ?)
+                       SEASON,
+                       PERIOD_TYPE,
+                       PERIOD_MINUTES,
+                       OVERTIME_PERIODS,
+                       OVERTIME_MINUTES)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """
+    return sql
+
+def update_game_sql():
+    sql = """
+    UPDATE GAMES
+       SET OPPONENT = ?,
+           LOCATION = ?,
+           DATE = ?,
+           SEASON = ?,
+           PERIOD_TYPE = ?,
+           PERIOD_MINUTES = ?,
+           OVERTIME_PERIODS = ?,
+           OVERTIME_MINUTES = ?
+     WHERE GAME_ID = ?
     """
     return sql
 

@@ -5,6 +5,7 @@ import ast
 import plotly.express as px
 import plotly.graph_objects as go
 from py import sql, data_source, view_ui
+from py.game_clock import game_duration_seconds, get_period_durations
 pd.options.mode.chained_assignment = None
 
 st.set_page_config(page_title='Minutes and Lineups', layout='wide')
@@ -44,10 +45,18 @@ def get_data():
 
 # ----------------------------------------------------------------------------
 @st.cache_data(show_spinner=True)
-def build_lineup_intervals(minutes_data, game_end_sec=36*60):
+def build_lineup_intervals(minutes_data):
     out_rows = []
     for game_id, grp in minutes_data.groupby('GAME_ID'):
         grp = grp.reset_index(drop=True)
+        game_end_sec = game_duration_seconds(
+            get_period_durations(
+                grp['PERIOD_TYPE'].iloc[0],
+                int(grp['PERIOD_MINUTES'].iloc[0]),
+                int(grp['OVERTIME_PERIODS'].iloc[0]),
+                int(grp['OVERTIME_MINUTES'].iloc[0]),
+            )
+        )
         # unique event times: all IN_SEC and OUT_SEC clipped to [0, game_end_sec]
         times = np.unique(np.clip(np.concatenate([grp['TIME_IN'].values, grp['TIME_OUT'].values]), 0, game_end_sec))
         times = np.sort(times)
@@ -84,7 +93,8 @@ def build_lineup_intervals(minutes_data, game_end_sec=36*60):
                 'SCORE_OUT': score_out,
                 'OPP_SCORE_IN': opp_score_in,
                 'OPP_SCORE_OUT': opp_score_out,
-                'GAME_ID': game_id
+                'GAME_ID': game_id,
+                'GAME_DURATION_SEC': game_end_sec,
             }
             out_rows.append(my_dict)
     clean_lineups = pd.DataFrame(out_rows)
@@ -589,7 +599,9 @@ if view_analytics == 'Game':
             )
         ].copy()
     rotation['Lineup'] = rotation['LINEUP_KEY'].apply(lineup_ids_to_numbers)
-    rotation['ELAPSED_START'] = (36 * 60 - rotation['TIME_IN']) / 60
+    rotation['ELAPSED_START'] = (
+        rotation['GAME_DURATION_SEC'] - rotation['TIME_IN']
+    ) / 60
     rotation['STINT_MINUTES'] = rotation['SECONDS_PLAYED'] / 60
     rotation['STINT_MARGIN'] = (
         rotation['POINTS_SCORED'] - rotation['OPP_POINTS_SCORED']

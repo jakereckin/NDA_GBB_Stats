@@ -20,7 +20,7 @@ if button:
      st.rerun()
 
 # ----------------------------------------------------------------------------
-@st.cache_data(show_spinner=True)
+@st.cache_data(show_spinner=True, ttl=30)
 def get_game_data():
      team_data = data_source.run_query(
         sql=sql.team_shot_chart_sql(), connection=sql_lite_connect
@@ -292,11 +292,25 @@ this_year = (
 games = this_year['U_ID'].unique()
 with col2:
      game_options = list(reversed(games))
-     games_selected = view_ui.select_games(
-          options=game_options,
-          key='team_shot_games',
+     latest_game = game_options[0] if game_options else None
+     game_context = (str(season), str(latest_game))
+     if st.session_state.get('team_shot_game_context') != game_context:
+          st.session_state['team_shot_games'] = game_options[:1]
+          st.session_state['team_shot_game_context'] = game_context
+     else:
+          current_games = st.session_state.get('team_shot_games')
+          st.session_state['team_shot_games'] = (
+               game_options[:1]
+               if current_games is None
+               else [game for game in current_games if game in game_options]
+          )
+     games_selected = st.multiselect(
           label='Games to compare',
-          help='Starts with the latest game. Add games to compare combined shot profiles.'
+          options=game_options,
+          placeholder='Select one or more games',
+          key='team_shot_games',
+          help='Starts with the latest game. Add games to compare combined shot profiles.',
+          wrap=True,
      )
 if games_selected:
 

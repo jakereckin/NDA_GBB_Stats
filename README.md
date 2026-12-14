@@ -50,6 +50,23 @@ python -m pip install -r requirements.txt
 streamlit run Home.py
 ```
 
+## Game clock settings
+
+Before deploying the game clock options, add these columns to the Turso
+`GAMES` table. Existing games keep the current 18-minute-halves format.
+
+```sql
+ALTER TABLE GAMES ADD COLUMN PERIOD_TYPE TEXT NOT NULL DEFAULT 'HALVES';
+ALTER TABLE GAMES ADD COLUMN PERIOD_MINUTES INTEGER NOT NULL DEFAULT 18;
+ALTER TABLE GAMES ADD COLUMN OVERTIME_PERIODS INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE GAMES ADD COLUMN OVERTIME_MINUTES INTEGER NOT NULL DEFAULT 4;
+```
+
+In **Add Minutes**, choose halves or quarters, the length of each period, and
+the number and length of overtime periods (zero means no overtime). Clock
+entries use time remaining in the selected period. The minutes and lineup
+views use those game-specific settings to calculate the complete game clock.
+
 ## Expected-points model
 
 Run `notebooks/04-Expected_Points_Model.ipynb` to compare and train the

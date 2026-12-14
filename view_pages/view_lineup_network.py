@@ -8,6 +8,7 @@ import networkx as nx
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 from py import sql, data_source, view_ui
+from py.game_clock import game_duration_seconds, get_period_durations
 pd.options.mode.chained_assignment = None
 
 st.set_page_config(page_title='Lineup Network', layout='wide')
@@ -43,10 +44,18 @@ def get_data():
 
 # ----------------------------------------------------------------------------
 @st.cache_data
-def build_lineup_intervals(minutes_data, game_end_sec=36*60):
+def build_lineup_intervals(minutes_data):
     out_rows = []
     for game_id, grp in minutes_data.groupby('GAME_ID'):
         grp = grp.reset_index(drop=True)
+        game_end_sec = game_duration_seconds(
+            get_period_durations(
+                grp['PERIOD_TYPE'].iloc[0],
+                int(grp['PERIOD_MINUTES'].iloc[0]),
+                int(grp['OVERTIME_PERIODS'].iloc[0]),
+                int(grp['OVERTIME_MINUTES'].iloc[0]),
+            )
+        )
         # unique event times: all IN_SEC and OUT_SEC clipped to [0, game_end_sec]
         times = np.unique(np.clip(np.concatenate([grp['TIME_IN'].values, grp['TIME_OUT'].values]), 0, game_end_sec))
         times = np.sort(times)
