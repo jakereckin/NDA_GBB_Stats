@@ -8,7 +8,7 @@ st.title('Game Summary')
 st.caption(
     'A coach-friendly recap of scoring, shooting, ball movement, and player impact.'
 )
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 # ----------------------------------------------------------------------------
 @st.cache_data(ttl='15m', max_entries=1, show_spinner='Loading game stats...')

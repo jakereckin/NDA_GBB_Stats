@@ -7,7 +7,7 @@ st.set_page_config(page_title='Player Shot Chart', layout='wide')
 st.title('Player Shot Chart')
 st.caption('Review a player’s shot profile, shot-quality grade, and most productive court locations.')
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 
 # ----------------------------------------------------------------------------

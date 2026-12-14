@@ -1,11 +1,10 @@
 import streamlit as st
 import pandas as pd
-import sqlitecloud
 from py import sql, data_source
 pd.options.mode.chained_assignment = None
 
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 
 # ----------------------------------------------------------------------------
@@ -87,7 +86,7 @@ if selected_season:
             delete = st.form_submit_button(label='Delete Game', key='delete_game_btn')
 
         if save:
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.insert_game_sql(),
@@ -105,7 +104,7 @@ if selected_season:
             st.rerun()
 
         if delete:
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 st.write(f'Deleting Game {str(game_id)} from DB')
                 cursor.execute(

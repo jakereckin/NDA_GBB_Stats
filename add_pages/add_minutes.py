@@ -1,11 +1,10 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import sqlitecloud
 from py import sql, data_source, utils as ut
 pd.options.mode.chained_assignment = None
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 # ----------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
@@ -171,7 +170,7 @@ with st.form(key='minutes_form', clear_on_submit=False):
         else:
             half_time_out = minutes_out * 60 + seconds_out
             time_out = half_time + half_time_out
-        with sqlitecloud.connect(sql_lite_connect) as conn:
+        with data_source.connect(sql_lite_connect) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 sql=sql.insert_minutes_sql(),

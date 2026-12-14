@@ -1,11 +1,10 @@
 import streamlit as st
 import pandas as pd
-import sqlitecloud
 from py import sql, data_source
 pd.options.mode.chained_assignment = None
 
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 # ----------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
@@ -64,7 +63,7 @@ if selected_season:
                 label='Delete Player', key='delete_player'
             )
         if save:
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.insert_player_sql(),
@@ -81,7 +80,7 @@ if selected_season:
             st.rerun()
 
         if delete:
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.delete_player_sql(),

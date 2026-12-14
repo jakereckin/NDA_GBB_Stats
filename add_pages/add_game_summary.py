@@ -2,12 +2,11 @@ import streamlit as st
 import time
 import pandas as pd
 from py import sql, data_source
-import sqlitecloud
 pd.options.mode.chained_assignment = None
 
 
 st.set_page_config(layout='wide')
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 
 
@@ -233,7 +232,7 @@ with st.form(key='Game Data', clear_on_submit=False):
 
         game_summary_ids_list = game_summary_ids['_id'].unique().tolist()
         if my_id not in game_summary_ids_list:
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.insert_game_summary_sql(),
@@ -257,7 +256,7 @@ with st.form(key='Game Data', clear_on_submit=False):
                 )
                 conn.commit()
         else:
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.update_game_summary_sql(),

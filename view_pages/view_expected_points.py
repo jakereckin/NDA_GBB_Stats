@@ -13,7 +13,7 @@ from py.expected_points import (
 
 pd.options.mode.chained_assignment = None
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 st.set_page_config(page_title='Expected Points', layout='wide')
 st.title('Expected Points')
 st.caption(

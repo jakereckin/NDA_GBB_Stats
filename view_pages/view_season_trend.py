@@ -10,7 +10,7 @@ pd.options.mode.chained_assignment = None
 st.set_page_config(page_title='Season Trends', layout='wide')
 st.title('Season Trends')
 st.caption('Track team and player performance over time and compare the season average with selected games.')
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 list_of_stats = [
     'LABEL', 'EFG%', 'TURNOVER_RATE', 'PPA', 
     'POINTS_PER_POSSESSION', 'FREE_THROW_RATE', 'TRUE_SHOOTING_PERCENTAGE',

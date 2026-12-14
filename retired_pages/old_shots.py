@@ -2,11 +2,10 @@ import streamlit as st
 import pandas as pd
 import time
 import numpy as np
-import sqlitecloud
 from py import sql, data_source, utils as ut
 pd.options.mode.chained_assignment = None
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 
 # ----------------------------------------------------------------------------
@@ -226,7 +225,7 @@ if password == st.secrets['page_password']['PAGE_PASSWORD']:
             else:
                 current_play = len(all_data_game)
                 my_df['PLAY_NUM'] = current_play
-            with sqlitecloud.connect(sql_lite_connect) as conn:
+            with data_source.connect(sql_lite_connect) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.insert_plays_sql(),

@@ -24,12 +24,17 @@ All other visitors can use guest access.
 
    [admin]
    emails = []
+
+   [nda_gbb_connection]
+   DB_URL = "libsql://nda-gbb-jreckin.aws-us-east-2.turso.io"
+   DB_TOKEN = "YOUR_TURSO_DATABASE_AUTH_TOKEN"
    ```
 
    Use the deployed callback URL in the deployed secrets. Keep
-      `.streamlit/secrets.toml` private and do not commit it. Add each authorized
-      Google account's email address to the `emails` list; an empty list grants no
-      admin access.
+   `.streamlit/secrets.toml` private and do not commit it. Add each authorized
+   Google account's email address to the `emails` list; an empty list grants no
+   admin access. Create a database auth token for the Turso database and set it
+   as `DB_TOKEN`.
 4. If the Google OAuth consent screen is in testing mode, add each intended
    admin as a test user there as well as to the app's `[admin]` email list.
 

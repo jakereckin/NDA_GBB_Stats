@@ -11,7 +11,7 @@ st.set_page_config(page_title='Minutes and Lineups', layout='wide')
 st.title('Minutes and Lineups')
 st.caption('Inspect player workload, lineup performance, and plus/minus by season and game.')
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 _PLAYER_LINEUPS_MAP_NAMES = {
     'TOTAL_MIN': 'Total Minutes Played',

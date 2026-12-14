@@ -1,4 +1,3 @@
-import sqlitecloud
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -10,7 +9,7 @@ st.set_page_config(layout="wide", initial_sidebar_state="collapsed")
 st.title("Add Plays")
 st.caption("Choose a game, click a spot on the court, then record the play details.")
 
-SQL_CONN = st.secrets["nda_gbb_connection"]["DB_CONNECTION"]
+SQL_CONN = data_source.get_database_url()
 SHOT_DEFENSES = ["Open", "Guarded", "Heavily Guarded"]
 GRID_SPACING = 20
 CHART_WIDTH, CHART_HEIGHT = 350, 400
@@ -209,7 +208,7 @@ def upsert_game_summary(player_number, game_id, SQL_CONN):
         ]
 
     # Insert or update
-    with sqlitecloud.connect(SQL_CONN) as conn:
+    with data_source.connect(SQL_CONN) as conn:
         cursor = conn.cursor()
 
         if my_id not in existing_ids:
@@ -457,7 +456,7 @@ if choose_stat != "Shot" or spot_val:
                 stat_type=final_stat,
             )
 
-            with sqlitecloud.connect(SQL_CONN) as conn:
+            with data_source.connect(SQL_CONN) as conn:
                 cursor = conn.cursor()
                 for _, row in stat_df.iterrows():
                     cursor.execute(
@@ -484,7 +483,7 @@ if choose_stat != "Shot" or spot_val:
                     game_val_final=game_val_final,
                     stat_type=final_stat,
                 )
-                with sqlitecloud.connect(SQL_CONN) as conn:
+                with data_source.connect(SQL_CONN) as conn:
                     cursor = conn.cursor()
                     for _, row in stat_df_make.iterrows():
                         cursor.execute(
@@ -536,7 +535,7 @@ if choose_stat != "Shot" or spot_val:
             )
             my_df["PLAY_NUM"] = max_play_num + 1
 
-            with sqlitecloud.connect(SQL_CONN) as conn:
+            with data_source.connect(SQL_CONN) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
                     sql=sql.insert_plays_sql(),
@@ -685,7 +684,7 @@ with left_col:
                 st.info("No rows selected for deletion.")
             else:
                 deleted_count = 0
-                with sqlitecloud.connect(SQL_CONN) as conn:
+                with data_source.connect(SQL_CONN) as conn:
                     cursor = conn.cursor()
                     for _, row in selected_deletes.iterrows():
                         cursor.execute(
@@ -922,7 +921,7 @@ with right_col:
                 st.info("No rows selected for deletion.")
             else:
                 deleted_count = 0
-                with sqlitecloud.connect(SQL_CONN) as conn:
+                with data_source.connect(SQL_CONN) as conn:
                     cursor = conn.cursor()
                     for _, row in selected_deletes.iterrows():
                         st.write(row['GAME_ID'], row['PLAYER_ID'], row['STAT'], row['id'])

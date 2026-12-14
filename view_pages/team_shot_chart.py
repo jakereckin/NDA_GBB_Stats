@@ -6,7 +6,7 @@ pd.options.mode.chained_assignment = None
 
 st.set_page_config(layout='wide')
 
-sql_lite_connect = st.secrets['nda_gbb_connection']['DB_CONNECTION']
+sql_lite_connect = data_source.get_database_url()
 
 col1, col2 = st.columns([5, 1], vertical_alignment='bottom')
 with col1:
