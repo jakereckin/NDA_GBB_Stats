@@ -2,8 +2,6 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 import ast
-import plotly.express as px
-import polars as pl
 import networkx as nx
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
@@ -17,22 +15,6 @@ st.caption('Explore lineup transitions and identify combinations that create the
 
 sql_lite_connect = data_source.get_database_url()
 
-_PLAYER_LINEUPS_MAP_NAMES = {
-    'TOTAL_MIN': 'Total Minutes Played',
-    'POITNS_SCORED_PER_GAME': 'Points Scored per Game',
-    'POINTS_PER_MINUTE': 'Points per Minute Played',
-    'OPP_POINTS_PER_MINUTE': 'Points Allowed per Minute Played',
-    'PLUS_MINUS_PER_MINUTE': 'Plus/Minus per Minute Played',
-    'GAME_COUNT': 'Games Played'
-}
-
-_PLAYER_MAP_NAMES = {
-    'GAME_COUNT': 'Games Played',
-    'POINTS_PER_MINUTE': 'Team Points while Playing per Minute',
-    'OPP_POINTS_PER_MINUTE': 'Points Allowed while Playing per Minute',
-    'PLUS_MINUS_PER_MINUTE': 'Plus/Minus per Minute Played',
-    'MINUTES_PER_GAME': 'Minutes per Game Played'
-}
 
 # ----------------------------------------------------------------------------
 @st.cache_data

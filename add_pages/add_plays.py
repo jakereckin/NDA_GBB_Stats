@@ -950,6 +950,7 @@ with right_col:
                 st.session_state.game_version += 1
                 st.session_state.game_stat_version += 1
                 st.session_state.refresh_game_stat_version = True
+                st.rerun()
 
 
 game_summary_data = load_game_summary(
