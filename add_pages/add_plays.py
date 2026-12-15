@@ -3,7 +3,13 @@ import pandas as pd
 import streamlit as st
 from plotly import graph_objs as go
 from streamlit_plotly_events import plotly_events
-from py import data_source, game_summary_data as game_summary_cache, sql, utils
+from py import (
+    data_source,
+    game_summary_data as game_summary_cache,
+    reference_data,
+    sql,
+    utils,
+)
 
 st.set_page_config(layout="wide", initial_sidebar_state="collapsed")
 st.title("Add Plays")
@@ -28,13 +34,9 @@ def bump_game_cache_version(cache_name, game_id):
     key = f'{cache_name}_version_{game_id}'
     st.session_state[key] = game_cache_version(cache_name, game_id) + 1
 
-@st.cache_data(show_spinner=False, ttl="1h", max_entries=1)
+@st.cache_data(show_spinner=False, max_entries=1)
 def load_shot_spots(connection: str):
     return data_source.run_query(sql=sql.get_shot_spots_sql(), connection=connection)
-
-@st.cache_data(show_spinner=False, ttl="1h", max_entries=1)
-def load_player_game(connection: str):
-    return data_source.run_query(sql=sql.get_player_game_sql(), connection=connection)
 
 @st.cache_data(show_spinner=False, ttl="15m", max_entries=32)
 def load_game_summary(connection: str, game_id: int, version: int):
@@ -230,9 +232,13 @@ def upsert_game_summary(player_number, game_id, SQL_CONN):
     return new_game_summary
 
 shot_spots = load_shot_spots(SQL_CONN)
-player_game = load_player_game(SQL_CONN)
+players = reference_data.get_players(SQL_CONN).copy()
+games = reference_data.get_games(SQL_CONN).copy()
 
-games = player_game.sort_values(by="SEASON", ascending=False).reset_index(drop=True)
+games = games.sort_values(by="SEASON", ascending=False).reset_index(drop=True)
+games["GAME_LABEL"] = (
+    games["OPPONENT"].astype(str) + " - " + games["DATE"].astype(str)
+)
 season_list = games["SEASON"].unique().tolist()
 
 
@@ -244,9 +250,15 @@ with top_left:
     )
 
 games_season = games[games["SEASON"] == season].copy()
+players_season = players[players["YEAR"] == season].copy()
 games_season["DATE_DTTM"] = pd.to_datetime(games_season["DATE"])
 games_season = games_season.sort_values(by="DATE_DTTM")
 games_season["GAME_LABEL"] = games_season["GAME_LABEL"].astype(str)
+players_season["PLAYER_LABEL"] = (
+    players_season["NUMBER"].astype(str)
+    + " - "
+    + players_season["LAST_NAME"].astype(str)
+)
 game_list = games_season["GAME_LABEL"].unique().tolist()[::-1]
 
 with top_mid:
@@ -255,7 +267,8 @@ with top_mid:
 with top_right:
     if st.button("Clear cache", key="clear_cache_btn", type="secondary"):
         load_pbp_data_cached.clear()
-        load_player_game.clear()
+        reference_data.get_players.clear()
+        reference_data.get_games.clear()
         load_shot_spots.clear()
         load_game_summary.clear()
         load_game_stats.clear()
@@ -267,8 +280,10 @@ game = games_season[games_season["GAME_LABEL"] == game_select].iloc[0]
 game_id = int(game["GAME_ID"])
 game_val = game["GAME_LABEL"]
 
-games_season["NUMBER_INT"] = games_season["NUMBER"].astype(int)
-unique_players = games_season.sort_values("NUMBER_INT")["PLAYER_LABEL"].unique()
+players_season["NUMBER_INT"] = players_season["NUMBER"].astype(int)
+unique_players = players_season.sort_values("NUMBER_INT")[
+    "PLAYER_LABEL"
+].unique()
 other_stats = [
     "Shot",
     "Offensive Rebound",

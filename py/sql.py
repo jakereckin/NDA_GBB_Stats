@@ -110,25 +110,6 @@ def update_game_summary_sql():
     """
     return sql
 
-def get_player_game_sql():
-    sql = """
-    SELECT PLAYERS.NUMBER || ' - ' || PLAYERS.LAST_NAME AS PLAYER_LABEL,
-                GAMES.OPPONENT || ' - ' || GAMES.DATE AS GAME_LABEL,
-                PLAYERS.NUMBER,
-                PLAYERS.FIRST_NAME,
-                PLAYERS.LAST_NAME,
-                PLAYERS.YEAR,
-                GAMES.GAME_ID,
-                GAMES.OPPONENT,
-                GAMES.LOCATION,
-                GAMES.DATE,
-                GAMES.SEASON
-  FROM PLAYERS
-INNER JOIN GAMES
-  ON GAMES.SEASON = PLAYERS.YEAR
-    """
-    return sql
-
 def get_play_sql(parameterized=False, by_game_id=False):
     game_filter = (
         "PLAYS.GAME_ID = ?"
@@ -335,8 +316,36 @@ def get_this_game():
     return sql
 
 def get_game_summary_sql(game_id=None):
-    sql = """
-          WITH AVG_MINUTES AS (
+    target_game_ctes = ""
+    avg_minutes_scope = ""
+    target_game_join = ""
+    if game_id is not None:
+        target_game_ctes = """
+          TARGET_GAME AS (
+              SELECT GAME_ID, SEASON
+                FROM GAMES
+               WHERE GAME_ID = ?
+          ),
+          GAME_PLAYERS AS (
+              SELECT DISTINCT GAME_SUMMARY.PLAYER_ID
+                FROM GAME_SUMMARY
+                INNER JOIN TARGET_GAME
+                  ON TARGET_GAME.GAME_ID = GAME_SUMMARY.GAME_ID
+          ),
+        """
+        avg_minutes_scope = """
+                    INNER JOIN TARGET_GAME
+                      ON TARGET_GAME.SEASON = GAMES.SEASON
+                    INNER JOIN GAME_PLAYERS
+                      ON GAME_PLAYERS.PLAYER_ID = MINUTES_PLAYED.PLAYER_ID
+        """
+        target_game_join = """
+            INNER JOIN TARGET_GAME
+              ON TARGET_GAME.GAME_ID = GAME_SUMMARY.GAME_ID
+        """
+
+    sql = f"""
+          WITH {target_game_ctes}AVG_MINUTES AS (
               SELECT MINUTES_PLAYED.PLAYER_ID,
                               AVG(MINUTES_PLAYED.MINUTES_PLAYED) AS AVG_MIN_PLAYED,
                               PLAYERS.YEAR
@@ -346,6 +355,7 @@ def get_game_summary_sql(game_id=None):
                     INNER JOIN PLAYERS
                       ON PLAYERS.NUMBER = MINUTES_PLAYED.PLAYER_ID
                       AND PLAYERS.YEAR = GAMES.SEASON
+                    {avg_minutes_scope}
                   GROUP BY MINUTES_PLAYED.PLAYER_ID, PLAYERS.YEAR
           )
 
@@ -396,6 +406,7 @@ def get_game_summary_sql(game_id=None):
             FROM GAME_SUMMARY
             INNER JOIN GAMES
               ON GAMES.GAME_ID = GAME_SUMMARY.GAME_ID
+            {target_game_join}
             INNER JOIN PLAYERS
               ON PLAYERS.NUMBER = GAME_SUMMARY.PLAYER_ID
               AND PLAYERS.YEAR = GAMES.SEASON
@@ -407,8 +418,6 @@ def get_game_summary_sql(game_id=None):
             ON AVG_MINUTES.PLAYER_ID = GAME_SUMMARY.PLAYER_ID
             AND AVG_MINUTES.YEAR = PLAYERS.YEAR
     """
-    if game_id is not None:
-      sql += "\n WHERE GAME_SUMMARY.GAME_ID = ?"
     return sql
 
 def team_shot_chart_sql():
