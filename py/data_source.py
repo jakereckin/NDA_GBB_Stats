@@ -4,12 +4,10 @@ import pandas as pd
 import streamlit as st
 import turso_serverless
 
-DEFAULT_DATABASE_URL = "libsql://nda-gbb-jreckin.aws-us-east-2.turso.io"
-
 
 def get_database_url() -> str:
     settings = st.secrets.get("nda_gbb_connection", {})
-    return settings.get("DB_URL") or DEFAULT_DATABASE_URL
+    return settings.get("DB_URL")
 
 
 def connect(connection: Optional[str] = None) -> Any:

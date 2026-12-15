@@ -1,22 +1,19 @@
 import pandas as pd
-import sqlite3 as sql
-import os
-from matplotlib.patches import Circle, Rectangle, Arc
-import matplotlib.pyplot as plt
 import numpy as np
-import streamlit as st
 import math
 import plotly.graph_objects as go
 
 
-def ellipse_arc(x_center=0.0,
-                 y_center=0.0, 
-                 a=8.5, 
-                 b=8.5, 
-                 start_angle=0.0, 
-                 end_angle=2 * np.pi, 
-                 N=200, 
-                 closed=False):
+def ellipse_arc(
+        x_center=0.0,
+        y_center=0.0, 
+        a=8.5, 
+        b=8.5, 
+        start_angle=0.0, 
+        end_angle=2 * np.pi, 
+        N=200, 
+        closed=False
+    ):
         t = np.linspace(start_angle, end_angle, N)
         x = x_center + a * np.cos(t)
         y = y_center + b * np.sin(t)
@@ -291,8 +288,6 @@ def load_shot_chart_team(totals, team_selected):
     ylocs = totals['YSPOT']
     freq_by_hex = totals['ATTEMPTS']
     accs_by_hex = totals['POINTS_PER_ATTEMPT']
-    makes = totals['MAKES']
-    spot = totals['SHOT_SPOT']
     hg_percent = totals['MAKE_PERCENT'].round(3)
     marker_cmin = 0.0
     marker_cmax = 2
@@ -303,7 +298,6 @@ def load_shot_chart_team(totals, team_selected):
         '<i>FG%: </i>' + str(round(hg_percent[i]* 100, 4)) + '%'
         for i in range(len(freq_by_hex))
     ]
-    str_selected = ','.join(team_selected)
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=xlocs, 
                              y=ylocs, 
@@ -462,7 +456,6 @@ def load_shot_chart_player(totals, players_selected):
     ylocs = totals['YSPOT']
     freq_by_hex = totals['ATTEMPTS']
     accs_by_hex = totals['POINTS_PER_ATTEMPT']
-    spot = totals['SHOT_SPOT']
     hg_percent = totals['MAKE_PERCENT'].round(3)
     marker_cmin = 0.0
     marker_cmax = 2
