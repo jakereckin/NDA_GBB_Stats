@@ -16,14 +16,17 @@ CHART_WIDTH, CHART_HEIGHT = 350, 400
 
 if "refresh_pbp" not in st.session_state:
     st.session_state.refresh_pbp = False
-if "pbp_version" not in st.session_state:
-    st.session_state.pbp_version = 0
-if 'game_version' not in st.session_state:
-    st.session_state.game_version = 0
 if 'refresh_game_stat_version' not in st.session_state:
     st.session_state.refresh_game_stat_version = False
-if 'game_stat_version' not in st.session_state:
-    st.session_state.game_stat_version = 0
+
+
+def game_cache_version(cache_name, game_id):
+    return st.session_state.get(f'{cache_name}_version_{game_id}', 0)
+
+
+def bump_game_cache_version(cache_name, game_id):
+    key = f'{cache_name}_version_{game_id}'
+    st.session_state[key] = game_cache_version(cache_name, game_id) + 1
 
 @st.cache_data(show_spinner=False, ttl="1h", max_entries=1)
 def load_shot_spots(connection: str):
@@ -42,11 +45,11 @@ def load_game_summary(connection: str, game_id: int, version: int):
     )
 
 @st.cache_data(show_spinner=False, ttl="10m", max_entries=16)
-def load_pbp_data_cached(game_select: str, version: int):
+def load_pbp_data_cached(game_id: int, version: int):
     return data_source.run_query(
-        sql=sql.get_play_sql(parameterized=True),
+        sql=sql.get_play_sql(parameterized=True, by_game_id=True),
         connection=SQL_CONN,
-        params=(game_select,),
+        params=(game_id,),
     )
 
 @st.cache_data(show_spinner=False, ttl="15m", max_entries=32)
@@ -158,7 +161,7 @@ def upsert_game_summary(player_number, game_id, SQL_CONN):
 
     # Load existing summaries
     game_summary_data = load_game_summary(
-        SQL_CONN, game_id, st.session_state.game_version
+        SQL_CONN, game_id, game_cache_version('game_summary', game_id)
     )
 
     # Build composite ID
@@ -293,9 +296,11 @@ else:
 
 
 # Load selected-game data (cached and versioned)
-pbp_data = load_pbp_data_cached(game_select, st.session_state.pbp_version)
+pbp_data = load_pbp_data_cached(
+    game_id, game_cache_version('pbp', game_id)
+)
 game_stat_plays = load_game_stats(
-    SQL_CONN, game_id, st.session_state.game_stat_version
+    SQL_CONN, game_id, game_cache_version('game_stats', game_id)
 )
 spot_val = None
 x_click = None
@@ -498,21 +503,18 @@ if choose_stat != "Shot" or spot_val:
                     conn.commit()
                 st.success(f"Added {final_stat} for player {player_number}")
 
-            st.session_state.game_stat_version += 1
-            load_game_stats.clear()
-            load_current_totals.clear()
+            bump_game_cache_version('game_stats', game_val_final)
             new_game_summary = upsert_game_summary(
                 player_number=player_number,
                 game_id=game_val_final,
                 SQL_CONN=SQL_CONN,
             )
-            st.session_state.game_version += 1
+            bump_game_cache_version('game_summary', game_val_final)
             stat_val = new_game_summary[final_stat].values[0]
             st.success(
                 f"Player {player_number} now has {stat_val} {final_stat} "
                 f"for game {game_val}"
             )
-            st.session_state.game_stat_version += 1
             st.session_state.refresh_game_stat_version = True
 
         if choose_stat == "Shot":
@@ -553,7 +555,6 @@ if choose_stat != "Shot" or spot_val:
                     ),
                 )
                 conn.commit()
-            load_pbp_data_cached.clear()
             current_game = pd.concat(
                 objs=[
                     all_data_game.reset_index(drop=True),
@@ -578,20 +579,21 @@ if choose_stat != "Shot" or spot_val:
             st.write(f"NDA Points: {int(nda_points.ACTUAL_POINTS.sum())}")
             st.write(f"Opp Points: {int(opp_points.ACTUAL_POINTS.sum())}")
 
-            st.session_state.pbp_version += 1
+            bump_game_cache_version('pbp', game_id)
             st.session_state.refresh_pbp = True
 
 # Ensure pbp_data is fresh if requested
 if st.session_state.refresh_pbp:
-    pbp_data = load_pbp_data_cached(game_select, st.session_state.pbp_version)
+    pbp_data = load_pbp_data_cached(
+        game_id, game_cache_version('pbp', game_id)
+    )
     st.success("Play-by-play data refreshed!")
     st.session_state.refresh_pbp = False
 
 if st.session_state.refresh_game_stat_version:
     st.write("Refreshing game stats data...")
-    load_game_stats.clear()
     game_stat_plays = load_game_stats(
-        SQL_CONN, game_id, st.session_state.game_stat_version
+        SQL_CONN, game_id, game_cache_version('game_stats', game_id)
     )
     st.success("Game stats data refreshed!")
     st.session_state.refresh_game_stat_version = False
@@ -696,16 +698,18 @@ with left_col:
                     conn.commit()
 
                 st.success(f"Deleted {deleted_count} shots")
-                load_current_totals.clear()
-                load_pbp_data_cached.clear()
-                st.session_state.pbp_version += 1
+                bump_game_cache_version('pbp', game_id)
                 st.session_state.refresh_pbp = True
+                st.rerun()
                 
 with right_col:
     current_totals = load_current_totals(
         connection=SQL_CONN,
         game_id=game_id,
-        version=st.session_state.pbp_version + st.session_state.game_stat_version,
+        version=(
+            game_cache_version('pbp', game_id)
+            + game_cache_version('game_stats', game_id)
+        ),
     )
     current_totals = current_totals.drop(columns=['GAME_ID'])
     current_totals['Turnover %'] = (
@@ -940,21 +944,19 @@ with right_col:
                     conn.commit()
 
                 st.success(f"Deleted {deleted_count} shots")
-                load_game_stats.clear()
-                load_current_totals.clear()
+                bump_game_cache_version('game_stats', game_val_delete_id)
                 new_game_summary = upsert_game_summary(
                     player_number=player_number,
                     game_id=game_val_delete_id,
                     SQL_CONN=SQL_CONN
                 )
-                st.session_state.game_version += 1
-                st.session_state.game_stat_version += 1
+                bump_game_cache_version('game_summary', game_val_delete_id)
                 st.session_state.refresh_game_stat_version = True
                 st.rerun()
 
 
 game_summary_data = load_game_summary(
-    SQL_CONN, game_id, st.session_state.game_version
+    SQL_CONN, game_id, game_cache_version('game_summary', game_id)
 )
 this_game_summary = game_summary_data
 this_game_summary = this_game_summary[[

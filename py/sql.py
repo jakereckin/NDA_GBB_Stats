@@ -129,7 +129,13 @@ INNER JOIN GAMES
     """
     return sql
 
-def get_play_sql(parameterized=False):
+def get_play_sql(parameterized=False, by_game_id=False):
+    game_filter = (
+        "PLAYS.GAME_ID = ?"
+        if by_game_id
+        else "GAMES.OPPONENT || ' - ' || GAMES.DATE = "
+        + ("?" if parameterized else "'?'")
+    )
     sql = f"""
 SELECT SPOTS.SPOT,
                PLAYS.SHOT_DEFENSE,
@@ -158,7 +164,7 @@ SELECT SPOTS.SPOT,
   INNER JOIN PLAYERS
   ON PLAYERS.NUMBER = PLAYS.PLAYER_ID
   AND GAMES.SEASON = PLAYERS.YEAR
-  WHERE GAMES.OPPONENT || ' - ' || GAMES.DATE = {"?" if parameterized else "'?'"}
+  WHERE {game_filter}
   """
     return sql
 
