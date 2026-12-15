@@ -97,6 +97,9 @@ class GameSummarySqlTests(unittest.TestCase):
         }
         self.assertEqual(minutes_by_player[11], 30)
         self.assertEqual(minutes_by_player[12], 0)
+
+        all_rows = connection.execute(sql.get_game_summary_sql()).fetchall()
+        self.assertEqual({row["GAME_ID"] for row in all_rows}, {1, 2})
         connection.close()
 
 
