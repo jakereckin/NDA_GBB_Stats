@@ -7,7 +7,7 @@ import polars as pl
 import networkx as nx
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
-from py import sql, data_source, view_ui
+from py import data_source, minutes_data, view_ui
 from py.game_clock import game_duration_seconds, get_period_durations
 pd.options.mode.chained_assignment = None
 
@@ -33,14 +33,6 @@ _PLAYER_MAP_NAMES = {
     'PLUS_MINUS_PER_MINUTE': 'Plus/Minus per Minute Played',
     'MINUTES_PER_GAME': 'Minutes per Game Played'
 }
-
-# ----------------------------------------------------------------------------
-@st.cache_data
-def get_data():
-    minute_data = data_source.run_query(
-        sql=sql.view_minutes_sql(), connection=sql_lite_connect
-    )
-    return minute_data
 
 # ----------------------------------------------------------------------------
 @st.cache_data
@@ -244,7 +236,7 @@ def get_game_level(data):
 st.subheader('Choose a game scope and lineup filter')
 season, scope, game, players = st.columns(4, vertical_alignment='bottom')
 
-minute_data = get_data()
+minute_data = minutes_data.get_minutes_data(sql_lite_connect)
 years = minute_data['SEASON'].sort_values(ascending=False).drop_duplicates().tolist()
 
 with season:

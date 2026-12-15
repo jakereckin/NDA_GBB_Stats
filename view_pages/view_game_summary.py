@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import polars as pl
-from py import sql, data_source, view_ui
+from py import data_source, game_summary_data, view_ui
 
 st.set_page_config(page_title='Game Summary', layout='wide')
 st.title('Game Summary')
@@ -11,12 +11,8 @@ st.caption(
 sql_lite_connect = data_source.get_database_url()
 
 # ----------------------------------------------------------------------------
-@st.cache_data(ttl='15m', max_entries=1, show_spinner='Loading game stats...')
 def load_data():
-    game_summary = data_source.run_query(
-        sql=sql.get_game_summary_sql(), connection=sql_lite_connect
-    )
-    return game_summary
+    return game_summary_data.get_game_summary_data(sql_lite_connect)
 
 # ----------------------------------------------------------------------------
 def get_team_games(game_summary):

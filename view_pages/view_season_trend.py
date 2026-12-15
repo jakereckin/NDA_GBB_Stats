@@ -3,7 +3,7 @@ import plotly.express as px
 import pandas as pd
 import polars as pl
 import numpy as np
-from py import sql, data_source, view_ui
+from py import data_source, game_summary_data, view_ui
 import plotly.graph_objects as go
 pd.options.mode.chained_assignment = None
 
@@ -24,12 +24,8 @@ other_stats = [
 ]
 
 # ----------------------------------------------------------------------------
-@st.cache_resource
 def load_data():
-    game_summary = data_source.run_query(
-        sql=sql.get_game_summary_sql(), connection=sql_lite_connect
-    )
-    return game_summary
+    return game_summary_data.get_game_summary_data(sql_lite_connect)
 
 # ----------------------------------------------------------------------------
 def get_team_games(game_summary):

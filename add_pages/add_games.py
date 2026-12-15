@@ -1,27 +1,23 @@
 import streamlit as st
 import pandas as pd
-from py import sql, data_source
+from py import (
+    data_source,
+    game_summary_data as game_summary_cache,
+    minutes_data as minutes_data_cache,
+    reference_data,
+    sql,
+)
 pd.options.mode.chained_assignment = None
 
 
 sql_lite_connect = data_source.get_database_url()
 
 
-# ----------------------------------------------------------------------------
-@st.cache_data(show_spinner=False)
-def load_data():
-    games = data_source.run_query(
-        sql=sql.get_games_sql(), connection=sql_lite_connect
-    )
-    return games
-
-
-# ----------------------------------------------------------------------------
 st.set_page_config(page_title='Add Games', layout='wide')
 st.title('Add Games')
 st.caption('Create, edit, or remove a game record used throughout the analytics pages.')
 
-games = load_data()
+games = reference_data.get_games(sql_lite_connect)
 games = games.sort_values(by='SEASON', ascending=False).reset_index(drop=True)
 seasons = games['SEASON'].unique().tolist()
 
@@ -149,7 +145,9 @@ if selected_season:
                     ),
                 )
                 conn.commit()
-                load_data.clear()
+                reference_data.get_games.clear()
+                minutes_data_cache.get_minutes_data.clear()
+                game_summary_cache.get_game_summary_data.clear()
                 st.success(f'Added {opponent} to the {season} schedule.')
             st.rerun()
 
@@ -309,7 +307,9 @@ if selected_season:
                     ),
                 )
                 conn.commit()
-                load_data.clear()
+                reference_data.get_games.clear()
+                minutes_data_cache.get_minutes_data.clear()
+                game_summary_cache.get_game_summary_data.clear()
                 st.success(f'Saved changes to game {edit_game_id}.')
             st.rerun()
 
@@ -321,6 +321,8 @@ if selected_season:
                     parameters=(str(edit_game_id),),
                 )
                 conn.commit()
-                load_data.clear()
+                reference_data.get_games.clear()
+                minutes_data_cache.get_minutes_data.clear()
+                game_summary_cache.get_game_summary_data.clear()
                 st.success(f'Deleted game {edit_game_id}.')
             st.rerun()

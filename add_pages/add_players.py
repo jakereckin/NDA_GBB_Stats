@@ -1,24 +1,22 @@
 import streamlit as st
 import pandas as pd
-from py import sql, data_source
+from py import (
+    data_source,
+    game_summary_data as game_summary_cache,
+    minutes_data as minutes_data_cache,
+    reference_data,
+    sql,
+)
 pd.options.mode.chained_assignment = None
 
 
 sql_lite_connect = data_source.get_database_url()
 
-# ----------------------------------------------------------------------------
-@st.cache_data(show_spinner=False)
-def load_data():
-    players = data_source.run_query(
-        sql=sql.get_players_sql(), connection=sql_lite_connect
-    )
-    return players
-
 st.set_page_config(page_title='Add Players', layout='wide')
 st.title('Add Players')
 st.caption('Add a player to a season roster or remove an existing roster entry.')
 
-players = load_data()
+players = reference_data.get_players(sql_lite_connect)
 seasons = players['YEAR'].unique().tolist()
 selected_season = st.pills(
     label='Season',
@@ -75,7 +73,9 @@ if selected_season:
                     )
                 )
                 conn.commit()
-                load_data.clear()
+                reference_data.get_players.clear()
+                minutes_data_cache.get_minutes_data.clear()
+                game_summary_cache.get_game_summary_data.clear()
                 st.success(f'Added {first_name} {last_name} to the {selected_season} roster.')
             st.rerun()
 
@@ -90,6 +90,8 @@ if selected_season:
                     )
                 )
                 conn.commit()
-                load_data.clear()
+                reference_data.get_players.clear()
+                minutes_data_cache.get_minutes_data.clear()
+                game_summary_cache.get_game_summary_data.clear()
                 st.success(f'Deleted player {number} from the {selected_season} roster.')
             st.rerun()

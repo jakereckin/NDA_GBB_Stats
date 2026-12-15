@@ -1,7 +1,14 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-from py import sql, data_source, utils as ut
+from py import (
+    data_source,
+    game_summary_data as game_summary_cache,
+    minutes_data as minutes_data_cache,
+    reference_data,
+    sql,
+    utils as ut,
+)
 from py.game_clock import (
     clock_seconds_remaining,
     game_duration_seconds,
@@ -10,18 +17,6 @@ from py.game_clock import (
 pd.options.mode.chained_assignment = None
 
 sql_lite_connect = data_source.get_database_url()
-
-# ----------------------------------------------------------------------------
-@st.cache_data(show_spinner=False)
-def load_data():
-    players = data_source.run_query(
-        sql=sql.get_players_sql(), connection=sql_lite_connect
-    )
-    players = players[players['NUMBER'] != '0']
-    games = data_source.run_query(
-        sql=sql.get_games_sql(), connection=sql_lite_connect
-    )
-    return players, games
 
 # ----------------------------------------------------------------------------
 @st.cache_data
@@ -50,7 +45,9 @@ def get_selected_game(games_season, game_select):
 
 # ----------------------------------------------------------------------------
 
-players, games = load_data()
+players = reference_data.get_players(sql_lite_connect)
+players = players[players['NUMBER'] != '0']
+games = reference_data.get_games(sql_lite_connect)
 
 my_season_options = (
         games['SEASON'].sort_values(ascending=False).unique().tolist()
@@ -197,7 +194,9 @@ if save_clock_settings:
             ),
         )
         conn.commit()
-    st.cache_data.clear()
+    reference_data.get_games.clear()
+    minutes_data_cache.get_minutes_data.clear()
+    game_summary_cache.get_game_summary_data.clear()
     st.success(f'Game timing saved for {game_select}.')
 
 player_values = players_season['NUMBER'].astype(int).sort_values().tolist()
@@ -361,7 +360,9 @@ def add_minutes_entry_form(
                             ),
                         )
                         conn.commit()
-                    st.cache_data.clear()
+                    reference_data.get_games.clear()
+                    minutes_data_cache.get_minutes_data.clear()
+                    game_summary_cache.get_game_summary_data.clear()
                     st.success(
                         f'Minutes added for Player {player_val} in Game {game_id} '
                         f'from {time_in} seconds to {time_out} seconds with '

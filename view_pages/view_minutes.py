@@ -4,7 +4,7 @@ import pandas as pd
 import ast
 import plotly.express as px
 import plotly.graph_objects as go
-from py import sql, data_source, view_ui
+from py import data_source, minutes_data, view_ui
 from py.game_clock import game_duration_seconds, get_period_durations
 pd.options.mode.chained_assignment = None
 
@@ -35,15 +35,6 @@ if button:
     st.cache_data.clear()
     st.cache_resource.clear()
 
-# ----------------------------------------------------------------------------
-@st.cache_data(show_spinner=True)
-def get_data():
-    minute_data = data_source.run_query(
-        sql=sql.view_minutes_sql(), connection=sql_lite_connect
-    )
-    return minute_data
-
-# ----------------------------------------------------------------------------
 @st.cache_data(show_spinner=True)
 def build_lineup_intervals(minutes_data):
     out_rows = []
@@ -257,7 +248,7 @@ def get_game_level(data):
 
 
 st.subheader('Explore team performance')
-minute_data = get_data()
+minute_data = minutes_data.get_minutes_data(sql_lite_connect)
 years = minute_data['SEASON'].sort_values(ascending=False).drop_duplicates().tolist()
 select_season = view_ui.select_season(
     options=years, key='minutes_season'

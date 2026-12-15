@@ -1,7 +1,11 @@
 import streamlit as st
-import time
 import pandas as pd
-from py import sql, data_source
+from py import (
+    data_source,
+    game_summary_data as game_summary_cache,
+    reference_data,
+    sql,
+)
 pd.options.mode.chained_assignment = None
 
 
@@ -12,15 +16,9 @@ sql_lite_connect = data_source.get_database_url()
 
 # ----------------------------------------------------------------------------
 def load_data():
-    game_summary = data_source.run_query(
-            sql=sql.get_game_summary_sql(), connection=sql_lite_connect
-    )
-    players = data_source.run_query(
-        sql=sql.get_players_sql(), connection=sql_lite_connect
-    )
-    games = data_source.run_query(
-        sql=sql.get_games_sql(), connection=sql_lite_connect
-    )
+    game_summary = game_summary_cache.get_game_summary_data(sql_lite_connect)
+    players = reference_data.get_players(sql_lite_connect)
+    games = reference_data.get_games(sql_lite_connect)
     return players, games, game_summary
 
 
@@ -279,6 +277,6 @@ with st.form(key='Game Data', clear_on_submit=False):
                     )
                 )
                 conn.commit()
+        game_summary_cache.get_game_summary_data.clear()
         st.write('Added to DB!')
-        time.sleep(.1)
         st.rerun()

@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 from plotly import graph_objs as go
 from streamlit_plotly_events import plotly_events
-from py import utils, data_source, sql
+from py import data_source, game_summary_data as game_summary_cache, sql, utils
 
 st.set_page_config(layout="wide", initial_sidebar_state="collapsed")
 st.title("Add Plays")
@@ -223,6 +223,7 @@ def upsert_game_summary(player_number, game_id, SQL_CONN):
             )
 
         conn.commit()
+    game_summary_cache.get_game_summary_data.clear()
     return new_game_summary
 
 shot_spots = load_shot_spots(SQL_CONN)
