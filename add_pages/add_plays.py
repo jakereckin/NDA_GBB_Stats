@@ -696,11 +696,11 @@ with left_col:
                     conn.commit()
 
                 st.success(f"Deleted {deleted_count} shots")
+                load_current_totals.clear()
+                load_pbp_data_cached.clear()
                 st.session_state.pbp_version += 1
                 st.session_state.refresh_pbp = True
-                load_current_totals.clear()
-                st.rerun()
-
+                
 with right_col:
     current_totals = load_current_totals(
         connection=SQL_CONN,
@@ -950,7 +950,6 @@ with right_col:
                 st.session_state.game_version += 1
                 st.session_state.game_stat_version += 1
                 st.session_state.refresh_game_stat_version = True
-                st.rerun()
 
 
 game_summary_data = load_game_summary(
