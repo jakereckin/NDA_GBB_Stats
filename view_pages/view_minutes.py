@@ -151,6 +151,13 @@ def game_date_sort_key(game_label):
     parsed_date = pd.to_datetime(date_text, errors='coerce')
     return parsed_date if pd.notna(parsed_date) else pd.Timestamp.min
 
+def sync_minutes_game_filter():
+    selected_game = st.session_state.get('minutes_game_filter')
+    if selected_game == 'All games':
+        st.session_state.pop('view_shared_game', None)
+    elif selected_game is not None:
+        st.session_state['view_shared_game'] = str(selected_game)
+
 def get_unique_lineups(grouped_lineups, player_info):
     unique_player_lineups = {}
     unique_lineups = grouped_lineups['LINEUP_KEY'].unique().tolist()
@@ -302,13 +309,12 @@ else:
         label='Game',
         options=filter_options,
         key='minutes_game_filter',
+        on_change=sync_minutes_game_filter,
         help='Choose a game to filter these stats, or All games for the full season.',
     )
     if game_filter == all_games_option:
-        st.session_state.pop('view_shared_game', None)
         minute_data = season_data
     else:
-        st.session_state['view_shared_game'] = str(game_filter)
         minute_data = season_data[season_data['GAME_DATE'] == game_filter]
 
 game_scope = 'All games' if game_filter == 'All games' else str(game_filter)
