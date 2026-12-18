@@ -195,7 +195,7 @@ if save_clock_settings:
         )
         conn.commit()
     reference_data.get_games.clear()
-    minutes_data_cache.get_minutes_data.clear()
+    minutes_data_cache.clear_minutes_data_caches()
     game_summary_cache.get_game_summary_data.clear()
     st.success(f'Game timing saved for {game_select}.')
 
@@ -361,7 +361,7 @@ def add_minutes_entry_form(
                         )
                         conn.commit()
                     reference_data.get_games.clear()
-                    minutes_data_cache.get_minutes_data.clear()
+                    minutes_data_cache.clear_minutes_data_caches()
                     game_summary_cache.get_game_summary_data.clear()
                     st.success(
                         f'Minutes added for Player {player_val} in Game {game_id} '

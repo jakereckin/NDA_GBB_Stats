@@ -204,7 +204,7 @@ def select_quick_game_info(game_id):
     """
     return sql
 
-def view_minutes_sql():
+def view_minutes_sql(game_id=None, season=None):
     sql = """
     SELECT MINUTES.PLAYER_ID,
                     MINUTES.GAME_ID,
@@ -227,6 +227,27 @@ def view_minutes_sql():
       INNER JOIN PLAYERS
          ON PLAYERS.NUMBER = MINUTES.PLAYER_ID
          AND PLAYERS.YEAR = GAMES.SEASON
+    """
+    if game_id is not None:
+        sql += "\n WHERE MINUTES.GAME_ID = ?"
+    elif season is not None:
+        sql += "\n WHERE GAMES.SEASON = ?"
+    return sql
+
+def view_minutes_game_options_sql():
+    sql = """
+    SELECT GAMES.GAME_ID,
+           GAMES.SEASON,
+           GAMES.OPPONENT || ' - ' || GAMES.DATE AS GAME_DATE
+      FROM GAMES
+     WHERE EXISTS (
+           SELECT 1
+             FROM MINUTES
+             INNER JOIN PLAYERS
+               ON PLAYERS.NUMBER = MINUTES.PLAYER_ID
+              AND PLAYERS.YEAR = GAMES.SEASON
+            WHERE MINUTES.GAME_ID = GAMES.GAME_ID
+     )
     """
     return sql
 

@@ -248,12 +248,28 @@ def get_game_level(data):
 
 
 st.subheader('Explore team performance')
-minute_data = minutes_data.get_minutes_data(sql_lite_connect)
-years = minute_data['SEASON'].sort_values(ascending=False).drop_duplicates().tolist()
+minutes_game_options = minutes_data.get_minutes_game_options(sql_lite_connect)
+if minutes_game_options.empty:
+    st.info('No minutes have been recorded for any games yet.')
+    st.stop()
+
+years = (
+    minutes_game_options['SEASON']
+    .sort_values(ascending=False)
+    .drop_duplicates()
+    .tolist()
+)
 select_season = view_ui.select_season(
     options=years, key='minutes_season'
 )
-season_data = minute_data[minute_data['SEASON'] == select_season]
+season_games = minutes_game_options[
+    minutes_game_options['SEASON'] == select_season
+].copy()
+game_options = sorted(
+    season_games['GAME_DATE'].dropna().unique().tolist(),
+    key=game_date_sort_key,
+    reverse=True,
+)
 
 view_analytics = st.segmented_control(
     label='What would you like to compare?',
@@ -268,19 +284,18 @@ view_analytics = st.segmented_control(
     help='Compare combinations of players, individual players, or lineups from one game.'
 )
 
-season_games, _ = get_game_player_info(minutes_data=season_data)
-game_options = sorted(
-    season_games['GAME_DATE'].dropna().unique().tolist(),
-    key=game_date_sort_key,
-    reverse=True,
-)
 if view_analytics == 'Game':
     game_filter = view_ui.select_game(
         options=game_options,
         key='minutes_game',
         label='Game',
     )
-    minute_data = season_data[season_data['GAME_DATE'] == game_filter]
+    selected_game_id = season_games.loc[
+        season_games['GAME_DATE'] == game_filter, 'GAME_ID'
+    ].iloc[0]
+    minute_data = minutes_data.get_minutes_data_for_game(
+        sql_lite_connect, selected_game_id
+    )
 else:
     all_games_option = 'All games'
     filter_options = [all_games_option, *game_options]
@@ -304,11 +319,21 @@ else:
         help='Choose a game to filter these stats, or All games for the full season.',
     )
     if game_filter == all_games_option:
-        minute_data = season_data
+        minute_data = minutes_data.get_minutes_data_for_season(
+            sql_lite_connect, select_season
+        )
     else:
-        minute_data = season_data[season_data['GAME_DATE'] == game_filter]
+        selected_game_id = season_games.loc[
+            season_games['GAME_DATE'] == game_filter, 'GAME_ID'
+        ].iloc[0]
+        minute_data = minutes_data.get_minutes_data_for_game(
+            sql_lite_connect, selected_game_id
+        )
 
 game_scope = 'All games' if game_filter == 'All games' else str(game_filter)
+if minute_data.empty:
+    st.info(f'No minutes are recorded for {game_scope}.')
+    st.stop()
 clean_lineups = build_lineup_intervals(minutes_data=minute_data)
 games_info, player_info = get_game_player_info(minutes_data=minute_data)
 games_info_dict = dict(zip(games_info['GAME_ID'], games_info['GAME_DATE']))
@@ -603,18 +628,16 @@ if view_analytics == 'Game':
     rotation['STINT_MARGIN'] = (
         rotation['POINTS_SCORED'] - rotation['OPP_POINTS_SCORED']
     )
+    rotation['STINT_MARGIN'] = rotation['STINT_MARGIN'].fillna(0)
+    margin_limit = max(float(rotation['STINT_MARGIN'].abs().max()), 1.0)
     st.subheader('Rotation timeline')
     st.caption(
         'Each bar shows a lineup stint from tip-off to the end of the game. '
-        'Green stints had positive plus/minus; red stints had negative plus/minus.'
+        'Red indicates a negative margin and green a positive margin; darker '
+        'colors indicate a larger margin.'
     )
     timeline = go.Figure()
     for lineup, stint_group in rotation.groupby('Lineup', sort=False):
-        stint_colors = np.where(
-            stint_group['STINT_MARGIN'].fillna(0) >= 0,
-            '#2d8a62',
-            '#c64949',
-        )
         hover_data = stint_group[[
             'ELAPSED_START', 'STINT_MINUTES', 'SCORE_IN', 'SCORE_OUT',
             'OPP_SCORE_IN', 'OPP_SCORE_OUT', 'STINT_MARGIN',
@@ -624,7 +647,10 @@ if view_analytics == 'Game':
             base=stint_group['ELAPSED_START'],
             y=[lineup] * len(stint_group),
             orientation='h',
-            marker_color=stint_colors,
+            marker=dict(
+                color=stint_group['STINT_MARGIN'],
+                coloraxis='coloraxis',
+            ),
             customdata=hover_data,
             hovertemplate=(
                 '<b>%{y}</b><br>'
@@ -646,7 +672,17 @@ if view_analytics == 'Game':
         ),
         yaxis=dict(title='Lineup', autorange='reversed'),
         height=max(300, 48 * rotation['Lineup'].nunique()),
-        margin=dict(l=20, r=20, t=20, b=40),
+        margin=dict(l=20, r=80, t=20, b=40),
+        coloraxis=dict(
+            colorscale=[
+                [0, '#a50026'],
+                [0.5, '#f7f7f7'],
+                [1, '#006837'],
+            ],
+            cmin=-margin_limit,
+            cmax=margin_limit,
+            colorbar=dict(title='Stint margin'),
+        ),
     )
     st.plotly_chart(timeline, width='stretch')
     view_stats = [
