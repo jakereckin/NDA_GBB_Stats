@@ -32,8 +32,7 @@ _PLAYER_MAP_NAMES = {
 
 button = st.button(label='Clear Cache Data')
 if button:
-    st.cache_data.clear()
-    st.cache_resource.clear()
+    minutes_data.clear_minutes_data_caches()
 
 @st.cache_data(show_spinner=True)
 def build_lineup_intervals(minutes_data):
